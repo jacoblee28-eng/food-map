@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#C2410C">
+<base target="_blank">
+<title>我的美食地圖</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<script src="config.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#F7F8FA,#15171A);--card:light-dark(#FFFFFF,#1F2226);--ink:light-dark(#1F2328,#ECEEF0);--mute:light-dark(#57606A,#A3ABB4);
+--line:light-dark(#D0D7DE,#353A41);--acc:light-dark(#C2410C,#FB8C55);--accInk:light-dark(#FFFFFF,#1A0E07);--soft:light-dark(#FDEBDF,#3A2418);--softInk:light-dark(#9A3412,#FDBA8C);
+--chip:light-dark(#F4F5F7,#262A2F);--top:light-dark(#FFFFFF,#1B1E22);--bad:light-dark(#B42318,#FF8A80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+[hidden]{display:none!important}
+.top{position:sticky;top:0;z-index:5;background:var(--top);border-bottom:1px solid var(--line);padding:14px 16px 10px}
+.wrap{max-width:720px;margin:0 auto}
+.row{display:flex;align-items:center;gap:10px}
+h1{font-size:28px;line-height:1.1;margin:0;font-weight:900;flex:1}
+.count{color:var(--mute);font-size:14px}
+.icon{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;flex:none}
+.icon svg{width:22px;height:22px}
+.search{margin-top:10px;width:100%;height:46px;border-radius:12px;border:1px solid var(--line);background:var(--chip);padding:0 14px;font-size:16px}
+.chips{display:flex;gap:8px;overflow-x:auto;margin-top:10px;padding-bottom:2px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;height:36px;padding:0 14px;border-radius:18px;border:1px solid var(--line);background:var(--chip);font-size:15px;white-space:nowrap}
+.chip[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--accInk);font-weight:700}
+.bar{display:flex;align-items:center;gap:8px;margin-top:8px;color:var(--mute);font-size:14px}
+.bar select{border:0;background:transparent;font-size:14px;color:var(--mute);height:32px}
+main{padding:12px 16px 110px}
+.note{background:var(--soft);color:var(--softInk);border-radius:12px;padding:10px 14px;font-size:15px;margin-bottom:12px}
+.empty{text-align:center;color:var(--mute);padding:48px 12px}
+.empty b{display:block;color:var(--ink);font-size:20px;margin-bottom:6px}
+.card{display:flex;gap:12px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:10px}
+.card .body{flex:1;cursor:pointer}
+.card h2{font-size:18px;margin:0;line-height:1.3}
+.meta{color:var(--mute);font-size:14px;margin-top:2px}
+.dish{font-size:15px;margin-top:6px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.tag{background:var(--soft);color:var(--softInk);border-radius:8px;padding:1px 8px;font-size:13px}
+.pin{width:44px;height:44px;border-radius:12px;background:var(--soft);color:var(--acc);display:grid;place-items:center;flex:none;text-decoration:none}
+.pin svg{width:22px;height:22px}
+.dist{flex:none;width:64px;text-align:center;color:var(--acc);font-weight:900;font-size:20px;line-height:1.1;padding-top:2px}
+.dist small{display:block;font-size:12px;font-weight:500;color:var(--mute)}
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--top);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+.nav .wrap{display:flex;justify-content:space-around;align-items:center}
+.tab{background:none;border:0;min-width:64px;height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;color:var(--mute)}
+.tab svg{width:24px;height:24px}
+.tab[aria-current=true]{color:var(--acc);font-weight:700}
+.plus{width:56px;height:56px;border-radius:50%;border:0;background:var(--acc);color:var(--accInk);display:grid;place-items:center;margin-top:-22px;box-shadow:0 4px 14px rgb(0 0 0/.2)}
+.plus svg{width:28px;height:28px}
+.panel{position:fixed;inset:0;z-index:10;background:var(--bg);overflow-y:auto}
+.phead{position:sticky;top:0;background:var(--top);border-bottom:1px solid var(--line);padding:10px 12px;display:flex;align-items:center;gap:8px;z-index:1}
+.phead h3{margin:0;font-size:18px;flex:1}
+.pbody{padding:16px 16px 40px;max-width:720px;margin:0 auto}
+label{display:block;font-size:14px;font-weight:700;margin:16px 0 6px}
+label span{font-weight:400;color:var(--mute)}
+input[type=text],input[type=password],input[type=number],input[type=date],textarea,select.f{width:100%;min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:10px 12px;font-size:16px}
+textarea{min-height:96px;resize:vertical}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.btn{min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:0 16px;font-size:15px;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;color:var(--ink)}
+.btn.main{background:var(--acc);border-color:var(--acc);color:var(--accInk);font-weight:700}
+.btn.full{width:100%;margin-top:10px}
+.btn.danger{color:var(--bad)}
+.btns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:10px}
+.hint{font-size:13px;color:var(--mute);margin-top:6px}
+.hint.err{color:var(--bad)}
+.dname{font-size:30px;font-weight:900;line-height:1.15;margin:4px 0 8px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:12px}
+.box .k{font-size:13px;color:var(--mute)}
+.box .v{font-size:17px;white-space:pre-wrap;overflow-wrap:anywhere}
+.box .big{font-size:24px;font-weight:900}
+.modal{position:fixed;inset:0;z-index:20;background:rgb(0 0 0/.45);display:grid;place-items:end center;padding:16px}
+.mbox{background:var(--top);border-radius:18px;padding:18px;width:100%;max-width:480px;margin-bottom:env(safe-area-inset-bottom)}
+.mbox h4{margin:0 0 6px;font-size:18px}
+.check{display:flex;align-items:center;gap:8px;font-weight:400;margin-top:12px}
+.check input{width:22px;height:22px}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;z-index:30;font-size:15px;max-width:90vw}
+.center{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:12px}
+.center p{margin:0 0 8px;font-size:15px}
+.cands{display:grid;gap:8px;margin-top:8px}.cand{text-align:start;justify-content:flex-start;padding:10px 12px;line-height:1.4}.cand small{display:block;color:var(--mute);font-size:13px}
+.sec{margin:20px 0 8px;font-size:14px;color:var(--mute);font-weight:700}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <div class="row">
+    <h1>我的美食地圖</h1>
+    <span class="count" id="count"></span>
+    <button class="icon" id="setBtn" type="button" aria-label="設定"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+  </div>
+  <input class="search" id="q" type="search" placeholder="搜尋店名、地址或菜色" aria-label="搜尋">
+  <div class="chips" id="chips" role="group" aria-label="標籤篩選"></div>
+  <div class="bar" id="sortBar"><span id="shown"></span><span style="flex:1"></span>
+    <select id="sort" aria-label="排序"><option value="date">最近吃過</option><option value="new">最新加入</option><option value="name">店名</option></select></div>
+</div></header>
+
+<main class="wrap">
+  <div class="note" id="roNote" hidden>這是朋友分享的清單。你可以按 ＋ 推薦你喜歡的店，但不能修改或刪除。</div>
+  <section id="vList"><div class="empty" id="loading"><b>讀取中…</b></div><div id="list"></div></section>
+  <section id="vNear" hidden>
+    <div class="center" id="nearCenter"></div>
+    <div id="nearList"></div>
+  </section>
+</main>
+
+<nav class="nav"><div class="wrap">
+  <button class="tab" data-v="list" aria-current="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>清單</button>
+  <button class="plus" id="addBtn" aria-label="新增餐廳" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+  <button class="tab" data-v="near"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/><circle cx="12" cy="12" r="8"/></svg>附近</button>
+</div></nav>
+
+<!-- detail -->
+<div class="panel" id="pDetail" hidden role="dialog" aria-modal="true" aria-labelledby="dName">
+  <div class="phead"><button class="icon" data-close aria-label="返回"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 18l-6-6 6-6"/></svg></button><h3>餐廳</h3></div>
+  <div class="pbody" id="dBody"></div>
+</div>
+
+<!-- form -->
+<div class="panel" id="pForm" hidden role="dialog" aria-modal="true" aria-labelledby="fTitle">
+  <div class="phead"><button class="icon" data-close aria-label="取消"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button><h3 id="fTitle">新增餐廳</h3></div>
+  <form class="pbody" id="form" novalidate>
+    <div id="fByBox" hidden><label for="fBy">你的名字 <span>（會顯示在你推薦的店上）</span></label>
+    <input type="text" id="fBy" autocomplete="nickname" maxlength="20"></div>
+    <label for="fName">店名</label>
+    <div class="row"><input type="text" id="fName" autocomplete="off" required placeholder="例如 阜杭豆漿"><button type="button" class="btn main" id="fLook">查地址</button></div>
+    <div class="hint" id="fLookHint">店名後面加區域會比較準，例如「金峰滷肉飯 中正區」。</div>
+    <div class="cands" id="fCands"></div>
+    <a class="btn full" id="fFind" href="https://www.google.com/maps" rel="noopener">查不到？用店名開 Google 地圖找</a>
+    <label for="fAddr">地址 <span>（可留空）</span></label>
+    <input type="text" id="fAddr" autocomplete="off">
+    <label for="fLoc">位置 <span>（給「附近」用，可貼 Google 地圖分享連結）</span></label>
+    <input type="text" id="fLoc" autocomplete="off" placeholder="例如 25.0339, 121.5645">
+    <button type="button" class="btn full" id="fHere">我在店裡：記下我現在的位置</button>
+    <div class="hint" id="fLocHint">查地址或記下位置後會自動填好。也可以在 Google 地圖按「分享」複製連結貼過來。</div>
+    <label>標籤</label>
+    <div class="tags" id="fTags"></div>
+    <div class="row" style="margin-top:8px"><input type="text" id="fNewTag" placeholder="新標籤" aria-label="新標籤"><button type="button" class="btn" id="fAddTag">＋加入</button></div>
+    <label for="fDish">推薦菜色</label>
+    <textarea id="fDish"></textarea>
+    <div class="two">
+      <div><label for="fSpent">上次消費 <span>NT$</span></label><input type="number" id="fSpent" inputmode="numeric" min="0"></div>
+      <div><label for="fDate">上次造訪</label><input type="date" id="fDate"></div>
+    </div>
+    <div class="hint err" id="fErr"></div>
+    <button type="submit" class="btn main full" id="fSave">儲存</button>
+  </form>
+</div>
+
+<div class="modal" id="modal" hidden><div class="mbox" id="mbox" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast" hidden role="status"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const BASE_TAGS=['再訪','待訪','中式','泰式','日式','韓式','早餐','小吃','咖啡','甜點'];
+const API=(window.FOOD_MAP_CONFIG||{}).API_URL||'';
+const LS={get:k=>{try{return localStorage.getItem(k)||''}catch(e){return''}},set:(k,v)=>{try{v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch(e){}}};
+/* 從連結讀密碼：朋友連結 #v=…，你自己的設定連結 #k=…；讀完就從網址拿掉 */
+(()=>{const h=new URLSearchParams(location.hash.slice(1));let hit=false;
+  if(h.get('v')){LS.set('fmView',h.get('v').trim());hit=true}
+  if(h.get('k')){LS.set('fmEdit',h.get('k').trim());hit=true}
+  if(hit)history.replaceState(null,'',location.pathname+location.search)})();
+let viewKey='';
+async function api(action,extra){
+  if(!API||/貼上/.test(API))throw new Error('還沒設定資料網址（config.js）');
+  const body=Object.assign({action,v:LS.get('fmView'),k:LS.get('fmEdit')},extra||{});
+  let r;try{r=await fetch(API,{method:'POST',body:JSON.stringify(body),redirect:'follow'})}catch(e){throw new Error('連不上，請檢查網路')}
+  let d;try{d=await r.json()}catch(e){throw new Error('資料網址回應不對，請確認 config.js 的網址和部署設定')}
+  if(!d.ok)throw new Error(d.error||'出了點問題');
+  return d;
+}
+const unwrap=d=>{delete d.ok;return d};
+const run=(fn,...a)=>{switch(fn){
+  case'getData':return api('list').then(unwrap);
+  case'saveItem':return api(a[0].id?'save':'add',{item:a[0]}).then(unwrap);
+  case'addByFriend':return api('add',{item:a[0]}).then(unwrap);
+  case'visitAgain':return api('visit',{id:a[0],spent:a[1],date:a[2],drop:a[3]}).then(unwrap);
+  case'deleteItem':return api('delete',{id:a[0]}).then(unwrap);
+  case'lookup':return api('lookup',{q:a[0]}).then(d=>d.results||[]);
+  case'reverseAddr':return api('reverse',{lat:a[0],lng:a[1]}).then(d=>d.addr||'');
+  case'resolveLink':return api('resolve',{url:a[0]}).then(d=>d.result||null);
+}return Promise.reject(new Error('不認得的動作'))};
+const errMsg=e=>String((e&&e.message)||e||'').replace(/^Exception:\s*/,'')||'出了點問題';
+let loaded=false,canWrite=false,canAdd=false,items=[],sel=new Set(),view='list',center=null,editing=null,formTags=new Set();
+
+const pinSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg>';
+
+function today(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function fmtDate(s){return s?s.replace(/^(\d{4})-(\d{1,2})-(\d{1,2})$/,(m,y,mo,d)=>y+'/'+mo.padStart(2,'0')+'/'+d.padStart(2,'0')):''}
+function money(n){return n!=null&&n!==''?'NT$'+Number(n).toLocaleString('zh-TW'):''}
+function area(a){if(!a)return'';const m=a.match(/[市縣]([^市縣\d]{1,3}?[區鄉鎮市])/);return m?m[1]:''}
+function hasLoc(r){return typeof r.lat==='number'&&typeof r.lng==='number'&&isFinite(r.lat)&&isFinite(r.lng)}
+function mapUrl(r){const q=r.addr?r.name+' '+r.addr:(hasLoc(r)?r.lat+','+r.lng:r.name);return'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q)}
+function navUrl(r){const d=hasLoc(r)?r.lat+','+r.lng:(r.name+' '+(r.addr||''));return'https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(d)}
+const isLink=t=>/^https:\/\/(maps\.app\.goo\.gl|goo\.gl\/maps|(www\.)?google\.[a-z.]+\/maps|maps\.google\.)/i.test(t.trim());
+function parseLoc(t){
+  t=(t||'').trim();if(!t)return{empty:true};
+  let u=t;try{u=decodeURIComponent(t)}catch(e){}
+  const pats=[/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/,/@(-?\d+\.\d+),\s*(-?\d+\.\d+)/,/[?&](?:q|query|ll|center|destination)=(-?\d+\.\d+),\s*(-?\d+\.\d+)/,/^\(?\s*(-?\d{1,2}\.\d+)\s*[, ]\s*(-?\d{1,3}\.\d+)\s*\)?$/];
+  for(const p of pats){const m=u.match(p);if(m){const la=+m[1],ln=+m[2];if(Math.abs(la)<=90&&Math.abs(ln)<=180)return{lat:la,lng:ln}}}
+  if(isLink(t))return{link:true};
+  return{err:'看不懂這個位置。可以按「記下我現在的位置」，或貼 Google 地圖的分享連結。'};
+}
+function km(a,b){const R=6371,r=x=>x*Math.PI/180,dl=r(b.lat-a.lat),dn=r(b.lng-a.lng);const h=Math.sin(dl/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
+function fmtKm(k){return k<1?{n:Math.round(k*1000),u:'公尺'}:{n:k<10?k.toFixed(1):Math.round(k),u:'公里'}}
+let tt;function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,2800)}
+
+function allTags(){const s=new Set(BASE_TAGS);items.forEach(r=>(r.tags||[]).forEach(t=>s.add(t)));return[...s]}
+function usedTags(){const s=new Set();items.forEach(r=>(r.tags||[]).forEach(t=>s.add(t)));const base=BASE_TAGS.filter(t=>s.has(t));return[...base,...[...s].filter(t=>!BASE_TAGS.includes(t))]}
+function filtered(){
+  const q=$('#q').value.trim().toLowerCase();
+  return items.filter(r=>{
+    if(sel.size&&![...sel].every(t=>(r.tags||[]).includes(t)))return false;
+    if(q&&!((r.name||'')+' '+(r.addr||'')+' '+(r.dish||'')+' '+(r.tags||[]).join(' ')).toLowerCase().includes(q))return false;
+    return true});
+}
+function sorted(a){
+  const s=$('#sort').value,key=d=>(d||'').replace(/-(\d)(?!\d)/g,'-0$1');
+  return a.slice().sort((x,y)=>s==='name'?(x.name||'').localeCompare(y.name||'','zh-Hant'):s==='new'?items.indexOf(y)-items.indexOf(x):(key(y.date)>key(x.date)?1:key(y.date)<key(x.date)?-1:items.indexOf(y)-items.indexOf(x)));
+}
+function renderChips(){
+  const tags=usedTags();[...sel].forEach(t=>{if(!tags.includes(t))sel.delete(t)});
+  $('#chips').innerHTML=`<button class="chip" data-t="" aria-pressed="${!sel.size}">全部</button>`+tags.map(t=>`<button class="chip" data-t="${esc(t)}" aria-pressed="${sel.has(t)}">${esc(t)}</button>`).join('');
+}
+function card(r,lead=''){
+  const meta=[area(r.addr),r.date?'上次 '+fmtDate(r.date):'',money(r.spent),r.by?r.by+' 推薦':''].filter(Boolean).join(' · ');
+  return`<article class="card">${lead}<div class="body" data-open="${esc(r.id)}" role="button" tabindex="0">
+<h2>${esc(r.name)}</h2>${meta?`<div class="meta">${esc(meta)}</div>`:''}${r.dish?`<div class="dish">推薦：${esc(r.dish)}</div>`:''}
+${(r.tags||[]).length?`<div class="tags">${r.tags.map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</div>`:''}</div>
+<a class="pin" href="${esc(lead?navUrl(r):mapUrl(r))}" rel="noopener" aria-label="${lead?'導航到':'在 Google 地圖開啟'} ${esc(r.name)}">${pinSvg}</a></article>`;
+}
+function renderList(){
+  const a=sorted(filtered());
+  $('#shown').textContent=(sel.size||$('#q').value.trim())?`符合 ${a.length} 家`:'';
+  if(!loaded){$('#list').innerHTML='';return}
+  if(!items.length){$('#list').innerHTML=canWrite?'<div class="empty"><b>還沒有餐廳</b>按下面的 ＋ 加第一家吃過或想吃的店。</div>':(canAdd?'<div class="empty"><b>清單還是空的</b>按下面的 ＋ 推薦一家店。</div>':'<div class="empty"><b>清單還是空的</b></div>');return}
+  $('#list').innerHTML=a.length?a.map(r=>card(r)).join(''):'<div class="empty"><b>沒有符合的店</b>換個標籤或關鍵字試試。</div>';
+}
+function renderNear(){
+  const withLoc=items.filter(hasLoc);
+  $('#nearCenter').innerHTML=`<p id="nearMsg">${center?esc(center.label):'按「用我的位置」找最近的店。'}</p>
+<button class="btn main full" id="nGps">${center&&center.gps?'重新定位':'用我的位置'}</button>
+<div class="hint" id="nGpsHint"></div>
+<label for="nPick" style="margin-top:12px">或：我在這家店附近</label>
+<select class="f" id="nPick"><option value="">選一家店…</option>${withLoc.map(r=>`<option value="${esc(r.id)}">${esc(r.name)}</option>`).join('')}</select>`;
+  if(center&&center.id)$('#nPick').value=center.id;
+  const a=filtered();
+  if(!center){$('#nearList').innerHTML='';return}
+  const near=a.filter(hasLoc).map(r=>({r,k:km(center,r)})).sort((x,y)=>x.k-y.k);
+  const no=a.filter(r=>!hasLoc(r));
+  $('#nearList').innerHTML=(near.length?near.map(({r,k})=>{const d=fmtKm(k);return card(r,`<div class="dist">${d.n}<small>${d.u}</small></div>`)}).join(''):'<div class="empty"><b>還沒有店有位置</b>新增時按「查地址」或記下位置，這裡才排得出遠近。</div>')
+   +(no.length?`<div class="sec">這 ${no.length} 家還沒有位置</div>`+no.map(r=>card(r)).join(''):'');
+}
+function render(){renderChips();if(view==='list')renderList();else renderNear();$('#count').textContent=items.length?items.length+' 家':''}
+
+/* views */
+document.querySelectorAll('.tab[data-v]').forEach(b=>b.onclick=()=>{view=b.dataset.v;document.querySelectorAll('.tab[data-v]').forEach(x=>x.setAttribute('aria-current',x===b));$('#vList').hidden=view!=='list';$('#vNear').hidden=view!=='near';$('#sortBar').hidden=view!=='list';render();window.scrollTo(0,0);if(view==='near'&&!center)locate()});
+$('#chips').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;const t=b.dataset.t;if(!t)sel.clear();else sel.has(t)?sel.delete(t):sel.add(t);render()};
+$('#q').oninput=render;$('#sort').onchange=render;
+function openFromEvent(e){const b=e.target.closest('[data-open]');if(b&&!e.target.closest('a'))showDetail(b.dataset.open)}
+['#list','#nearList'].forEach(s=>{$(s).addEventListener('click',openFromEvent);$(s).addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openFromEvent(e)}})});
+
+/* GPS */
+function getHere(){return new Promise((ok,no)=>{try{if(!navigator.geolocation)return no(new Error('none'));navigator.geolocation.getCurrentPosition(p=>ok({lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy}),no,{enableHighAccuracy:true,timeout:12000,maximumAge:30000})}catch(e){no(e)}})}
+function gpsErr(e){return e&&e.code===1?'沒有定位權限。請在 Chrome 網址列左邊的圖示裡允許「位置」，或手機設定裡打開 Chrome 的定位。':e&&e.code===3?'定位太久沒回應，到窗邊或室外再試一次。':'這次拿不到定位，請再試一次。'}
+function locate(){
+  const h=$('#nGpsHint');if(h){h.className='hint';h.textContent='正在取得位置…'}
+  getHere().then(p=>{center={lat:p.lat,lng:p.lng,gps:true,label:'依你現在的位置排序（誤差約 '+Math.round(p.acc)+' 公尺）'};renderNear()})
+   .catch(e=>{const h2=$('#nGpsHint');if(h2){h2.className='hint err';h2.textContent=gpsErr(e)+' 也可以改選一家附近的店。'}});
+}
+$('#vNear').addEventListener('click',e=>{if(e.target.id==='nGps')locate()});
+$('#vNear').addEventListener('change',e=>{if(e.target.id==='nPick'){const r=items.find(x=>x.id===e.target.value);if(r){center={lat:r.lat,lng:r.lng,id:r.id,label:'依「'+r.name+'」附近排序'};renderNear()}}});
+
+/* panels */
+function openP(id){$(id).hidden=false;document.body.style.overflow='hidden'}
+function closeP(p){p.hidden=true;if(![...document.querySelectorAll('.panel')].some(x=>!x.hidden))document.body.style.overflow=''}
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>closeP(b.closest('.panel')));
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#modal').hidden){$('#modal').hidden=true;return}const p=[...document.querySelectorAll('.panel')].reverse().find(x=>!x.hidden);if(p)closeP(p)}});
+
+function showDetail(id){
+  const r=items.find(x=>x.id===id);if(!r)return;
+  $('#dBody').innerHTML=`<div class="dname" id="dName">${esc(r.name)}</div>
+${(r.tags||[]).length?`<div class="tags">${r.tags.map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</div>`:''}
+${r.addr?`<div class="meta" style="margin-top:8px">${esc(r.addr)}</div>`:''}
+${r.by?`<div class="meta">${esc(r.by)} 推薦</div>`:''}
+<a class="btn main full" href="${esc(mapUrl(r))}" rel="noopener" style="margin-top:14px">${pinSvg.replace('<svg','<svg width="20" height="20"')}在 Google 地圖開啟</a>
+<div class="box"><div class="k">推薦菜色</div><div class="v">${r.dish?esc(r.dish):'<span style="color:var(--mute)">還沒寫</span>'}</div></div>
+<div class="two"><div class="box"><div class="k">上次消費</div><div class="big">${esc(money(r.spent)||'—')}</div></div><div class="box"><div class="k">上次造訪</div><div class="big">${esc(fmtDate(r.date)||'—')}</div></div></div>
+${hasLoc(r)?'':'<div class="hint">這家還沒有位置，「附近」排不到它。</div>'}
+${canWrite?`<div class="btns"><button class="btn main" id="dAgain">又來吃了</button><button class="btn" id="dEdit">編輯</button></div><button class="btn danger full" id="dDel">刪除這家</button>`:''}`;
+  if(canWrite){$('#dAgain').onclick=()=>again(r);$('#dEdit').onclick=()=>openForm(r);$('#dDel').onclick=()=>delAsk(r)}
+  openP('#pDetail');
+}
+function modal(html){$('#mbox').innerHTML=html;$('#modal').hidden=false;const f=$('#mbox').querySelector('input,button');f&&f.focus()}
+$('#modal').onclick=e=>{if(e.target.id==='modal'||e.target.dataset.cancel!=null)$('#modal').hidden=true};
+function apply(d){items=d.items||[];canWrite=!!d.canEdit;viewKey=d.viewKey||'';canAdd=canWrite||!!d.canAdd;$('#addBtn').hidden=!canAdd;$('#roNote').hidden=canWrite;render()}
+function again(r){
+  modal(`<h4>又來吃了：${esc(r.name)}</h4>
+<div class="two"><div><label for="aSpent">這次消費 <span>NT$</span></label><input type="number" id="aSpent" inputmode="numeric" min="0" value="${esc(r.spent??'')}"></div><div><label for="aDate">日期</label><input type="date" id="aDate" value="${today()}"></div></div>
+${(r.tags||[]).includes('待訪')?'<label class="check"><input type="checkbox" id="aDrop" checked>拿掉「待訪」標籤</label>':''}
+<div class="btns"><button class="btn" data-cancel>取消</button><button class="btn main" id="aOk">記下來</button></div>`);
+  $('#aOk').onclick=()=>{$('#aOk').disabled=true;$('#aOk').textContent='存檔中…';
+    run('visitAgain',r.id,$('#aSpent').value.trim(),$('#aDate').value||today(),!!($('#aDrop')&&$('#aDrop').checked))
+     .then(d=>{apply(d);$('#modal').hidden=true;showDetail(r.id);toast('記好了')})
+     .catch(e=>{$('#aOk').disabled=false;$('#aOk').textContent='記下來';toast('沒存到：'+errMsg(e))})};
+}
+function delAsk(r){
+  modal(`<h4>刪除「${esc(r.name)}」？</h4><p style="margin:0;color:var(--mute)">會從試算表刪掉這一列。要救回可以用試算表的「版本記錄」。</p>
+<div class="btns"><button class="btn" data-cancel>取消</button><button class="btn main" id="xOk" style="background:var(--bad);border-color:var(--bad)">刪除</button></div>`);
+  $('#xOk').onclick=()=>{$('#xOk').disabled=true;run('deleteItem',r.id).then(d=>{apply(d);$('#modal').hidden=true;closeP($('#pDetail'));toast('已刪除')}).catch(e=>{$('#xOk').disabled=false;toast('沒刪成：'+errMsg(e))})};
+}
+
+/* form */
+function drawFormTags(){const tags=[...new Set([...allTags(),...formTags])];$('#fTags').innerHTML=tags.map(t=>`<button type="button" class="chip" data-t="${esc(t)}" aria-pressed="${formTags.has(t)}">${esc(t)}</button>`).join('')}
+$('#fTags').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;const t=b.dataset.t;formTags.has(t)?formTags.delete(t):formTags.add(t);b.setAttribute('aria-pressed',formTags.has(t))};
+function addTag(){const t=$('#fNewTag').value.trim().replace(/[,，、]/g,'').slice(0,12);if(!t)return;formTags.add(t);$('#fNewTag').value='';drawFormTags()}
+$('#fAddTag').onclick=addTag;$('#fNewTag').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();addTag()}};
+function updFind(){const n=$('#fName').value.trim();$('#fFind').href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(n||'餐廳')}
+$('#fName').oninput=updFind;
+function locHint(t,bad){const h=$('#fLocHint');h.className=bad?'hint err':'hint';h.textContent=t}
+function setLoc(lat,lng){$('#fLoc').value=Number(lat).toFixed(6)+', '+Number(lng).toFixed(6)}
+let cands=[];
+$('#fLook').onclick=()=>{
+  const n=$('#fName').value.trim(),h=$('#fLookHint');
+  if(!n){h.className='hint err';h.textContent='先填店名。';$('#fName').focus();return}
+  h.className='hint';h.textContent='查詢中…';$('#fCands').innerHTML='';$('#fLook').disabled=true;
+  run('lookup',n).then(c=>{cands=c||[];$('#fLook').disabled=false;
+    if(!cands.length){h.className='hint err';h.textContent='查不到。試試加上區域，或用下面的按鈕開 Google 地圖找。';return}
+    h.textContent=cands.some(x=>x.isPlace)?'選一個對的：':'沒有找到店家本身，下面是比較接近的地點，不對就開 Google 地圖找：';
+    $('#fCands').innerHTML=cands.map((x,i)=>`<button type="button" class="btn cand" data-i="${i}">${esc(x.addr)}<small>${x.isPlace?'店家':'附近地點'}</small></button>`).join('');
+  }).catch(e=>{$('#fLook').disabled=false;h.className='hint err';h.textContent='查詢失敗：'+errMsg(e)});
+};
+$('#fCands').onclick=e=>{const b=e.target.closest('.cand');if(!b)return;const x=cands[+b.dataset.i];$('#fAddr').value=x.addr;setLoc(x.lat,x.lng);$('#fCands').innerHTML='';$('#fLookHint').className='hint';$('#fLookHint').textContent='已填好地址和位置。';locHint('位置已填好。')};
+$('#fLoc').addEventListener('change',()=>{
+  const t=$('#fLoc').value.trim();if(!isLink(t))return;const p=parseLoc(t);
+  if(p.lat!=null){setLoc(p.lat,p.lng);locHint('從連結讀到位置了。');return}
+  locHint('正在讀連結…');
+  run('resolveLink',t).then(x=>{if(!x){locHint('這個連結讀不到位置。可以按「記下我現在的位置」或查地址。',true);return}setLoc(x.lat,x.lng);if(!$('#fAddr').value.trim()&&x.addr)$('#fAddr').value=x.addr;locHint('從連結讀到位置了。')})
+   .catch(e=>locHint('讀連結失敗：'+errMsg(e),true));
+});
+function openForm(r){
+  editing=r||null;formTags=new Set(r?r.tags||[]:[]);cands=[];
+  $('#fTitle').textContent=r?'編輯餐廳':'新增餐廳';
+  $('#fName').value=r?r.name:'';$('#fAddr').value=r?r.addr||'':'';$('#fLoc').value=r&&hasLoc(r)?r.lat+', '+r.lng:'';
+  $('#fDish').value=r?r.dish||'':'';$('#fSpent').value=r&&r.spent!=null?r.spent:'';$('#fDate').value=r?r.date||'':'';
+  $('#fErr').textContent='';$('#fCands').innerHTML='';$('#fLookHint').className='hint';$('#fLookHint').textContent='店名後面加區域會比較準，例如「金峰滷肉飯 中正區」。';
+  locHint('查地址或記下位置後會自動填好。也可以在 Google 地圖按「分享」複製連結貼過來。');
+  $('#fByBox').hidden=canWrite;if(!canWrite){let n='';try{n=localStorage.getItem('fmBy')||''}catch(e){}$('#fBy').value=n}
+  $('#fSave').disabled=false;$('#fSave').textContent=canWrite?'儲存':'推薦這家店';updFind();drawFormTags();openP('#pForm');setTimeout(()=>(!canWrite&&!$('#fBy').value?$('#fBy'):$('#fName')).focus(),50);
+}
+$('#addBtn').onclick=()=>openForm();
+$('#fHere').onclick=()=>{locHint('正在取得位置…');
+  getHere().then(p=>{setLoc(p.lat,p.lng);locHint('記下了（誤差約 '+Math.round(p.acc)+' 公尺）。');
+    if(!$('#fAddr').value.trim())run('reverseAddr',p.lat,p.lng).then(a=>{if(a&&!$('#fAddr').value.trim()){$('#fAddr').value=a;locHint('記下位置，也補上地址了，請確認一下。')}}).catch(()=>{})})
+   .catch(e=>locHint(gpsErr(e),true))};
+$('#form').onsubmit=e=>{
+  e.preventDefault();const err=$('#fErr');err.textContent='';
+  const name=$('#fName').value.trim();if(!name){err.textContent='請填店名。';$('#fName').focus();return}
+  const loc=parseLoc($('#fLoc').value);if(loc.err||loc.link){err.textContent=loc.err||'連結還在讀取，請稍等一下再存。';$('#fLoc').focus();return}
+  const by=$('#fBy').value.trim();
+  if(!canWrite&&!by){err.textContent='請填你的名字。';$('#fBy').focus();return}
+  if(!canWrite){try{localStorage.setItem('fmBy',by)}catch(e){}}
+  const doc={by,id:editing?editing.id:'',name,addr:$('#fAddr').value.trim(),lat:loc.empty?null:loc.lat,lng:loc.empty?null:loc.lng,tags:[...formTags],dish:$('#fDish').value.trim(),spent:$('#fSpent').value.trim(),date:$('#fDate').value||''};
+  $('#fSave').disabled=true;$('#fSave').textContent='存檔中…';
+  run(canWrite?'saveItem':'addByFriend',doc).then(res=>{apply(res.data);closeP($('#pForm'));if(editing)showDetail(res.id);toast(editing?'改好了':canWrite?'加進清單了':'謝謝推薦，已加進清單')})
+   .catch(x=>{$('#fSave').disabled=false;$('#fSave').textContent='儲存';err.textContent='沒存到：'+errMsg(x)});
+};
+
+/* data */
+
+const lt=setTimeout(()=>{if(!loaded)$('#loading').innerHTML='<b>讀取比較久…</b>網路慢的話請再等一下，或重新整理。'},10000);
+function load(){$('#loading').hidden=false;run('getData').then(d=>{clearTimeout(lt);loaded=true;$('#loading').hidden=true;apply(d);})
+  .catch(e=>{clearTimeout(lt);const m=errMsg(e);
+    $('#loading').innerHTML='<b>讀不到資料</b>'+esc(m)+(/密碼/.test(m)?'<br>如果你是清單主人，請按右上角齒輪輸入編輯密碼。':'')})}
+function friendLink(){return location.origin+location.pathname+'#v='+encodeURIComponent(viewKey)}
+function openSettings(){
+  const ed=LS.get('fmEdit'),vw=LS.get('fmView');
+  modal('<h4>設定</h4>'+(canWrite?
+    '<p class="hint">你是清單主人，這支手機可以新增、修改、刪除。</p><button type="button" class="btn main full" id="sCopy">複製朋友連結</button><p class="hint">朋友用這個連結打開，就能看清單和推薦店家，不能改或刪。</p>':
+    (vw?'<p class="hint">這支手機用朋友連結打開，可以看清單和推薦店家。</p>':''))+
+    '<label for="sEdit">編輯密碼 <span>（只有清單主人需要）</span></label><input type="password" id="sEdit" autocomplete="off" value="'+esc(ed)+'">'+
+    '<div class="hint err" id="sErr"></div>'+
+    '<div class="row" style="margin-top:12px"><button type="button" class="btn" id="sCancel">取消</button><span style="flex:1"></span>'+
+    (ed?'<button type="button" class="btn" id="sOut">清掉密碼</button>':'')+'<button type="button" class="btn main" id="sSave">儲存</button></div>');
+  $('#sCancel').onclick=()=>{$('#modal').hidden=true};
+  if($('#sCopy'))$('#sCopy').onclick=()=>{const l=friendLink();(navigator.clipboard?navigator.clipboard.writeText(l):Promise.reject()).then(()=>toast('已複製朋友連結'),()=>{prompt('複製這個朋友連結',l)})};
+  if($('#sOut'))$('#sOut').onclick=()=>{LS.set('fmEdit','');$('#modal').hidden=true;toast('已清掉這支手機的編輯密碼');load()};
+  $('#sSave').onclick=()=>{const v=$('#sEdit').value.trim(),old=LS.get('fmEdit');LS.set('fmEdit',v);$('#sSave').disabled=true;
+    run('getData').then(d=>{loaded=true;$('#loading').hidden=true;apply(d);
+      if(v&&!d.canEdit){LS.set('fmEdit',old);$('#sSave').disabled=false;$('#sErr').textContent='編輯密碼不對，請再確認。';return}
+      $('#modal').hidden=true;toast(v?'這支手機現在可以編輯了':'已儲存')})
+    .catch(e=>{LS.set('fmEdit',old);$('#sSave').disabled=false;$('#sErr').textContent=errMsg(e)})};
+}
+$('#setBtn').onclick=openSettings;
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+load();
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&loaded&&[...document.querySelectorAll('.panel')].every(p=>p.hidden))run('getData').then(apply).catch(()=>{})});
+render();
+}
+</script>
+</body>
+</html>
